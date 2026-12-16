@@ -12,8 +12,9 @@ Compose and routing configuration in `services/`. Containers join the external
 ## Quick start
 
 Install Podman, podman-compose, mkcert, OpenSSL, and Python 3.10 or newer. Use the
-same non-root user for all Podman commands. Traefik uses host ports 80 and 443;
-those ports must be available and permitted by your host's rootless setup.
+same non-root user for all Podman commands. Traefik listens only on
+`127.0.0.1` so other interfaces such as Tailscale can use the same ports.
+Ports 80 and 443 must be free on loopback and allowed by your rootless setup.
 
 From the infrastructure checkout:
 
