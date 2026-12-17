@@ -131,6 +131,9 @@ needed. Registry-only services cannot be rebuilt; use `make pull` and
 `lp status` reports registered services even when they have never been started,
 using Compose labels as well as explicit container names. It does not start
 anything. A running container is not an application health check.
+Container states are colored in terminals: green for running, red for
+stopped/exited or unavailable, yellow for other states, and gray for not created.
+Redirected output stays plain; set `NO_COLOR=1` to disable colors in terminals.
 
 Removal cleans the service's Compose registration and generated route, including
 its copied Traefik route. It preserves external application directories, named

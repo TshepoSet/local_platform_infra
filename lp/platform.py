@@ -2,7 +2,9 @@
 import shutil
 import subprocess
 import hashlib
+import os
 
+import typer
 import yaml
 
 from . import certs, routes, runtime
@@ -144,7 +146,17 @@ class Platform:
         for path in [self.traefik, *self.services()]:
             name = path.parent.name
             state = self.service_state(path, containers) if containers is not None else "unavailable"
-            print(f"{name:<24} {state:<22} https://{name}.localhost")
+            if state == "running":
+                color = typer.colors.GREEN
+            elif set(state.split(", ")) & {"exited", "stopped", "dead", "unavailable"}:
+                color = typer.colors.RED
+            elif state == "not created":
+                color = typer.colors.BRIGHT_BLACK
+            else:
+                color = typer.colors.YELLOW
+            label = typer.style(f"{state:<22}", fg=color)
+            typer.echo(f"{name:<24} {label} https://{name}.localhost",
+                       color=False if "NO_COLOR" in os.environ else None)
         try:
             network = "ready" if runtime.network_exists() else "missing"
         except (OSError, ValueError):
