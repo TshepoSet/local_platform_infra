@@ -18,6 +18,16 @@ class CliTests(ServiceHarness):
             self.assertIn('Usage', self.cli(*args).stdout)
         self.assertIn('not found', self.cli('--root', str(self.base / 'missing'), 'status', ok=False).stderr)
 
+    def test_start_alias_starts_platform_and_one_service(self):
+        self.build_app()
+        self.build_app('other')
+        self.cli('start', 'myapp')
+        names = {c['Names'][0] for c in self.state()['containers']}
+        self.assertEqual(names, {'traefik', 'myapp'})
+        self.cli('start')
+        self.assertEqual({c['Names'][0] for c in self.state()['containers']},
+                         {'traefik', 'myapp', 'other'})
+
     def test_legacy_generator_respects_configured_checkout(self):
         self.run_command(sys.executable, str(ROOT / 'tools/new_service.py'),
                          'configured-root-test', '--image', 'nginx', '--port', '80')

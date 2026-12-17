@@ -19,26 +19,36 @@ Ports 80 and 443 must be free on loopback and allowed by your rootless setup.
 From the infrastructure checkout:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
+make install-cli
+export PATH="$HOME/.local/bin:$PATH"  # add to ~/.zshrc once if needed
 
-lp setup
-lp up
+lp start
 lp status
 ```
+
+`lp start` automatically creates `.venv` and installs the CLI dependencies on
+first use, then prepares and starts the platform. No virtual environment
+activation is needed. Later commands reuse the environment; changed dependency
+files trigger an update. The first install needs access to the Python package
+index. If `.venv` is removed, the next command recreates it.
+
+`make install-cli` installs a launcher symlink in `~/.local/bin`. That directory
+must precede `/usr/bin` on PATH, because `/usr/bin/lp` is a system printer command.
+You only register the launcher once per checkout. You can also skip installation
+and run `./bin/lp start` directly from this repository. All launcher commands,
+including `status` and `setup`, prepare the Python environment as needed.
 
 `lp setup` checks dependencies and Podman access, creates `proxy` if needed,
 ensures the mkcert CA is trusted, and prepares certificates and routing files.
 The first mkcert trust installation may ask for your operating system password.
 Repeated setup is safe.
 
-`lp up` performs setup automatically, starts Traefik and all registered services,
+`lp start` performs setup automatically, starts Traefik and all registered services,
 builds local images when missing, and prints URLs. Repeated startup reuses
 unchanged containers. Certificates are renewed when hostnames change or expiry
 is approaching, and Traefik reloads them through its file provider.
 
-The editable installation also works from other directories. To select a
+The installed launcher also works from other directories; `lp up` remains an alias for `lp start`. To select a
 particular checkout explicitly, use `lp --root /path/to/local_platform_infra ...`
 or set `LP_ROOT`. The CLI first looks for a checkout in the current directory or
 its parents, then uses the editable installation's checkout. A non-editable
@@ -53,7 +63,7 @@ From the infrastructure checkout, register a sibling application:
 
 ```bash
 lp add employee-api --path ../employee-management --port 8080
-lp up employee-api
+lp start employee-api
 ```
 
 The source and Dockerfile remain in `../employee-management`. `--path` is the
@@ -67,7 +77,7 @@ To choose a Dockerfile and an optional local image tag:
 ```bash
 lp add worker --path "../worker app" --dockerfile docker/dev.Dockerfile \
   --image localhost/worker:dev --port 8000
-lp up worker
+lp start worker
 ```
 
 `--dockerfile` is relative to the build context unless it is an absolute path.
@@ -80,7 +90,7 @@ relative to the Compose file, following the
 
 ```bash
 lp add dashboard --image grafana/grafana:latest --port 3000
-lp up dashboard
+lp start dashboard
 ```
 
 Use `lp add grafana --image grafana/grafana:latest` in a checkout where `grafana`
@@ -100,7 +110,7 @@ included `redis` service runs RedisInsight, as before.
 ## Daily commands
 
 ```bash
-lp up employee-api          # Start one service and all platform prerequisites
+lp start employee-api          # Start one service and all platform prerequisites
 lp down employee-api        # Stop only that service; keep its container/volumes
 lp logs employee-api        # Follow logs; Ctrl-C stops following
 lp logs employee-api --no-follow
@@ -131,14 +141,14 @@ the next renewal; the removed route no longer serves it.
 ## Makefile compatibility
 
 The Makefile remains fully supported and calls the same Python orchestration.
-Install with `python -m pip install -e .` as above; Make defaults to
-`.venv/bin/python` and also accepts `PYTHON=/path/to/python`.
+Make automatically prepares and uses `.venv` through the same bootstrap as
+`lp`. You can still override it with `PYTHON=/path/to/python`.
 
 | Developer task | Preferred CLI | Make alternative |
 | --- | --- | --- |
 | Prepare platform | `lp setup` | `make setup` |
-| Start everything | `lp up` | `make up` |
-| Start one service | `lp up employee-api` | `make up svc=employee-api` |
+| Start everything | `lp start` | `make up` |
+| Start one service | `lp start employee-api` | `make up svc=employee-api` |
 | Recreate/start one | `lp restart employee-api` | `make start svc=employee-api` |
 | Stop one service | `lp down employee-api` | `make stop svc=employee-api` |
 | Stop everything | `lp down` | `make down` |
@@ -183,6 +193,8 @@ require manually sequencing build, certificate and route commands.
 ## Project structure
 
 ```text
+bin/lp                 Launcher that automatically prepares .venv
+tools/bootstrap.py     Shared environment bootstrap and launcher installer
 lp/                    CLI and shared platform orchestration
   cli.py               Typer commands and installed lp entry point
   platform.py          Startup, services, status and lifecycle orchestration

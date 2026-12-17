@@ -1,14 +1,17 @@
-PYTHON := .venv/bin/python
+PYTHON := python3 tools/bootstrap.py --python
 PLATFORM = $(PYTHON) -m lp.legacy
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup up down start stop restart logs remove status pull build rebuild ps routes certs new-service add urls destroy test
+.PHONY: help install-cli setup up down start stop restart logs remove status pull build rebuild ps routes certs new-service add urls destroy test
 
 help: ## Show available Make commands (lp help for the recommended CLI)
 	@echo "Local Platform Infrastructure — Make compatibility interface"
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-15s %s\n", $$1, $$2}'
+
+install-cli: ## Install the automatic-venv lp launcher into ~/.local/bin (once)
+	python3 tools/bootstrap.py --install
 
 setup: ## Check dependencies, ensure proxy network and prepare trusted HTTPS
 	$(PLATFORM) setup

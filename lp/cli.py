@@ -30,6 +30,12 @@ def setup(ctx: typer.Context):
 
 
 @app.command()
+def start(ctx: typer.Context, service: Optional[str] = typer.Argument(None)):
+    """Start the platform, or one service, with automatic prerequisites."""
+    platform(ctx).up(service)
+
+
+@app.command()
 def up(ctx: typer.Context, service: Optional[str] = typer.Argument(None)):
     """Start all services, or one service, with platform prerequisites."""
     platform(ctx).up(service)
@@ -49,7 +55,7 @@ def add(ctx: typer.Context, service: str,
         port: Optional[int] = typer.Option(None, min=1, max=65535, help="Internal HTTP port; required for local builds.")):
     """Register an external application or registry image."""
     add_service(platform(ctx).root, service, image=image, context=path, dockerfile=dockerfile, port=port)
-    typer.echo(f"Start it with: lp up {service.lower()}")
+    typer.echo(f"Start it with: lp start {service.lower()}")
 
 
 @app.command()
@@ -91,7 +97,7 @@ def help_command(ctx: typer.Context):
 
 def main():
     try:
-        app()
+        app(prog_name="lp")
     except (ValueError, OSError, yaml.YAMLError, subprocess.CalledProcessError) as exc:
         message = str(exc)
         if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:

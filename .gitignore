@@ -2,6 +2,7 @@
 # Python
 # ========================
 .venv/
+.lp-bootstrap.lock
 __pycache__/
 *.pyc
 
